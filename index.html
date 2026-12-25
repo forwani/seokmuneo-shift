@@ -26,6 +26,12 @@
   td.cell.on { background: #3f3f46; color: #fff; }
   td.cell.off { background: #fafafa; color: #a1a1aa; }
   td.cell.hall-on { background: #d4d4d8; color: #27272a; }
+  td.daycell { padding: 3px; }
+  .half { display: block; width: 100%; padding: 5px 0; margin: 2px 0; border-radius: 4px; cursor: pointer; user-select: none; font-size: 12px; border: 1px solid #e4e4e7; }
+  .half.on { background: #3f3f46; color: #fff; }
+  .half.hall-on { background: #d4d4d8; color: #27272a; }
+  .half.off { background: #fafafa; color: #a1a1aa; }
+  th .sub { display:block; font-size:10px; font-weight:400; color:#71717a; }
   .day-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
   .day-btns button { flex: 1; min-width: 40px; padding: 8px 0; border: 1px solid #d4d4d8; background: #fff; border-radius: 8px; font-size: 14px; cursor: pointer; }
   .day-btns button.active { background: #27272a; color: #fff; border-color: #27272a; font-weight: 700; }
@@ -59,7 +65,7 @@
   <div class="card">
     <h2>주간 시프트표</h2>
     <div class="table-scroll"><table id="shiftTable"></table></div>
-    <div class="note">칸을 누르면 근무/휴무가 바뀝니다. 이름을 누르면 이름을 바꿀 수 있고, 바꾼 이름은 이 브라우저에 저장됩니다. 근무/휴무 변경은 저장되지 않습니다.</div>
+    <div class="note">요일 칸 안의 오전·오후를 각각 누르면 근무/휴무가 바뀝니다. 이름을 누르면 이름을 바꿀 수 있고, 바꾼 이름은 이 브라우저에 저장됩니다. 근무/휴무 변경은 저장되지 않습니다.</div>
   </div>
 
   <div class="card">
@@ -81,14 +87,14 @@
 var DAYS = ["월","화","수","목","금","토","일"];
 // start/end in hours (decimal). 휴무 초기 배치 반영.
 var STAFF = [
-  { group:"주방", name:"조리 정직원",   start:10,   end:22,   off:[0,1] },
-  { group:"주방", name:"오전 알바",     start:9,    end:15,   off:[2,6] },
-  { group:"주방", name:"오후 알바",     start:16,   end:22,   off:[2,6] },
-  { group:"주방", name:"설거지 오전",   start:10,   end:15,   off:[0] },
-  { group:"주방", name:"반찬·설거지",   start:10,   end:22,   off:[3] },
-  { group:"홀",   name:"한 대표",       start:11,   end:22,   off:[2] },
-  { group:"홀",   name:"홀 직원",       start:11,   end:22,   off:[0,3] },
-  { group:"홀",   name:"홀 알바",       start:11.5, end:21,   off:[1,6] }
+  { group:"주방", name:"조리 정직원",   start:10,   end:22,   am:[10,15], pm:[17,22], off:[0,1] },
+  { group:"주방", name:"오전 알바",     start:9,    end:15,   am:[9,15], pm:null, off:[2,6] },
+  { group:"주방", name:"오후 알바",     start:16,   end:22,   am:null, pm:[16,22], off:[2,6] },
+  { group:"주방", name:"설거지 오전",   start:10,   end:15,   am:[10,15], pm:null, off:[0] },
+  { group:"주방", name:"반찬·설거지",   start:10,   end:22,   am:[10,15], pm:[17,22], off:[3] },
+  { group:"홀",   name:"한 대표",       start:11,   end:22,   am:[11,15], pm:[17,22], off:[2] },
+  { group:"홀",   name:"홀 직원",       start:11,   end:22,   am:[11,15], pm:[17,22], off:[0,3] },
+  { group:"홀",   name:"홀 알바",       start:11.5, end:21,   am:[11.5,15], pm:[17,21], off:[1,6] }
 ];
 var NAME_KEY = "seokmuneo-shift-names";
 try {
@@ -111,8 +117,12 @@ function nameKey(e, i){
   else if (e.key === "Escape"){ editingName = -1; renderTable(); }
 }
 var state = STAFF.map(function(s){
-  return DAYS.map(function(_, d){ return s.off.indexOf(d) === -1; });
+  return DAYS.map(function(_, d){
+    var work = s.off.indexOf(d) === -1;
+    return [work && !!s.am, work && !!s.pm];
+  });
 });
+function segOf(s, half){ return s[half] || (half === "am" ? [11,15] : [17,22]); }
 var selDay = (new Date().getDay() + 6) % 7; // 월=0
 
 function fmt(h){ var hh = Math.floor(h), mm = Math.round((h-hh)*60); return hh + ":" + (mm<10?"0":"") + mm; }
@@ -120,24 +130,31 @@ function pct(h){ return ((h-9)/13*100) + "%"; }
 
 function renderTable(){
   var html = "<tr><th style='text-align:left;padding-left:8px'>인원</th>" +
-    DAYS.map(function(d){ return "<th>" + d + "</th>"; }).join("") + "<th>주간</th></tr>";
+    DAYS.map(function(d){ return "<th>" + d + "<span class='sub'>오전 · 오후</span></th>"; }).join("") + "<th>주간</th></tr>";
   var lastGroup = "";
   STAFF.forEach(function(s, i){
     if (s.group !== lastGroup){
       html += "<tr class='group'><td colspan='9'>" + s.group + "</td></tr>";
       lastGroup = s.group;
     }
-    var count = state[i].filter(Boolean).length;
+    var count = state[i].filter(function(x){ return x[0] || x[1]; }).length;
+    var amCount = state[i].filter(function(x){ return x[0]; }).length;
+    var pmCount = state[i].filter(function(x){ return x[1]; }).length;
     var nameCell = (editingName === i)
       ? "<input id='nameInput' class='name-input' value='" + esc(s.name) + "' onkeydown='nameKey(event," + i + ")' onblur='commitName(" + i + ", this.value)'>"
       : "<span class='name-edit' title='이름 변경' onclick='editName(" + i + ")'>" + esc(s.name) + "</span> ✎";
     html += "<tr><td class='name'>" + nameCell + "<span class='time'>" + fmt(s.start) + "~" + fmt(s.end) + "</span></td>";
     DAYS.forEach(function(_, d){
-      var on = state[i][d];
-      var cls = on ? (s.group === "홀" ? "cell hall-on" : "cell on") : "cell off";
-      html += "<td class='" + cls + "' onclick='toggle(" + i + "," + d + ")'>" + (on ? "근무" : "휴무") + "</td>";
+      html += "<td class='daycell'>";
+      ["am","pm"].forEach(function(half, h){
+        var on = state[i][d][h];
+        var cls = "half " + (on ? (s.group === "홀" ? "hall-on" : "on") : "off");
+        html += "<span class='" + cls + "' onclick='toggle(" + i + "," + d + "," + h + ")'>" +
+                (h === 0 ? "오전 " : "오후 ") + (on ? "근무" : "휴무") + "</span>";
+      });
+      html += "</td>";
     });
-    html += "<td>" + count + "일</td></tr>";
+    html += "<td>" + count + "일<br><span style='font-size:11px;color:#71717a'>오전 " + amCount + " · 오후 " + pmCount + "</span></td></tr>";
   });
   document.getElementById("shiftTable").innerHTML = html;
 }
@@ -158,10 +175,12 @@ function renderChart(){
   var html = axis;
   STAFF.forEach(function(s, i){
     html += "<div class='row'><div class='label' title='" + esc(s.name) + "'>" + esc(s.name) + "</div><div class='track'>" + zones;
-    if (state[i][selDay]){
-      html += "<div class='bar " + (s.group==="주방"?"kitchen":"hall") + "' style='left:" + pct(s.start) +
-              ";width:" + ((s.end-s.start)/13*100) + "%'><span class='bt'>" + fmt(s.start) + "~" + fmt(s.end) + "</span></div>";
-    }
+    ["am","pm"].forEach(function(half, h){
+      if (!state[i][selDay][h]) return;
+      var seg = segOf(s, half);
+      html += "<div class='bar " + (s.group==="주방"?"kitchen":"hall") + "' style='left:" + pct(seg[0]) +
+              ";width:" + ((seg[1]-seg[0])/13*100) + "%'><span class='bt'>" + fmt(seg[0]) + "~" + fmt(seg[1]) + "</span></div>";
+    });
     html += "</div></div>";
   });
   document.getElementById("chart").innerHTML = html;
@@ -173,7 +192,7 @@ function renderChart(){
     oh += "<tr><td><b>" + g + "</b></td>" + slots.map(function(slot){
       var mid = (slot[0]+slot[1])/2, n = 0;
       STAFF.forEach(function(s, i){
-        if (s.group===g && state[i][selDay] && s.start <= mid && mid < s.end) n++;
+        if (s.group===g && ((state[i][selDay][0] && segOf(s,'am')[0] <= mid && mid < segOf(s,'am')[1]) || (state[i][selDay][1] && segOf(s,'pm')[0] <= mid && mid < segOf(s,'pm')[1]))) n++;
       });
       return "<td>" + n + "명</td>";
     }).join("") + "</tr>";
@@ -185,7 +204,7 @@ function renderChart(){
 function countAt(day, group, hour){
   var n = 0;
   STAFF.forEach(function(s, i){
-    if (s.group===group && state[i][day] && s.start <= hour && hour < s.end) n++;
+    if (s.group===group && ((state[i][day][0] && segOf(s,'am')[0] <= hour && hour < segOf(s,'am')[1]) || (state[i][day][1] && segOf(s,'pm')[0] <= hour && hour < segOf(s,'pm')[1]))) n++;
   });
   return n;
 }
@@ -203,7 +222,7 @@ function renderSummary(){
 }
 
 function render(){ renderTable(); renderDayBtns(); renderChart(); renderSummary(); }
-function toggle(i, d){ state[i][d] = !state[i][d]; render(); }
+function toggle(i, d, h){ state[i][d][h] = !state[i][d][h]; render(); }
 function sel(d){ selDay = d; render(); }
 render();
 </script>
