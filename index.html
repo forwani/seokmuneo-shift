@@ -26,6 +26,9 @@
   td.name { text-align: left; padding: 3px 6px 3px 8px; white-space: nowrap; font-weight: 600; font-size: 12px; }
   td.name .time { display: inline; margin-left: 4px; font-weight: 400; font-size: 10px; color: #a1a1aa; }
   .name-edit { cursor: pointer; border-bottom: 1px dashed #a1a1aa; }
+  .del-btn { float: right; border: none; background: none; color: #c4c4c8; font-size: 13px; cursor: pointer; padding: 0 2px; }
+  .del-btn:hover { color: #b91c1c; }
+  .add-btn { float: right; border: 1px solid #a1a1aa; background: #fff; border-radius: 6px; font-size: 11px; padding: 1px 8px; cursor: pointer; font-weight: 600; }
   .name-input { font: inherit; font-weight: 600; width: 110px; padding: 2px 4px; border: 1px solid #a1a1aa; border-radius: 4px; }
   tr.group td { background: #e4e4e7; font-weight: 700; text-align: left; padding: 2px 8px; font-size: 11px; }
   td.cell { cursor: pointer; user-select: none; }
@@ -71,7 +74,7 @@
   <div class="card">
     <h2>주간 시프트표</h2>
     <div class="table-scroll"><table id="shiftTable"></table></div>
-    <div class="note">각 칸을 누르면 그 타임의 근무/휴무가 바뀝니다. 이름을 누르면 이름을 바꿀 수 있고, 바꾼 이름은 이 브라우저에 저장됩니다. 근무/휴무 변경은 저장되지 않습니다.</div>
+    <div class="note">각 칸을 누르면 그 타임의 근무/휴무가 바뀝니다. 이름을 누르면 이름을 바꿀 수 있고, 그룹 행의 '+ 인원 추가'와 이름 옆 ×로 인원을 추가·제거할 수 있습니다. 이름과 인원 구성은 이 브라우저에 저장됩니다. 근무/휴무 변경은 저장되지 않습니다.</div>
   </div>
 
   <div class="card">
@@ -102,14 +105,19 @@ var STAFF = [
   { group:"홀",   name:"홀 직원",       start:11,   end:22,   am:[11,15], pm:[17,22], off:[0,3] },
   { group:"홀",   name:"홀 알바",       start:11.5, end:21,   am:[11.5,15], pm:[17,21], off:[1,6] }
 ];
-var NAME_KEY = "seokmuneo-shift-names";
+var STAFF_KEY = "seokmuneo-shift-staff";
 try {
-  var savedNames = JSON.parse(localStorage.getItem(NAME_KEY) || "[]");
-  STAFF.forEach(function(s, i){ if (savedNames[i]) s.name = savedNames[i]; });
+  var savedStaff = JSON.parse(localStorage.getItem(STAFF_KEY) || "null");
+  if (savedStaff && savedStaff.length) STAFF = savedStaff;
+  else {
+    var savedNames = JSON.parse(localStorage.getItem("seokmuneo-shift-names") || "[]");
+    STAFF.forEach(function(s, i){ if (savedNames[i]) s.name = savedNames[i]; });
+  }
 } catch(e) {}
-function saveNames(){
-  try { localStorage.setItem(NAME_KEY, JSON.stringify(STAFF.map(function(s){ return s.name; }))); } catch(e) {}
+function saveStaff(){
+  try { localStorage.setItem(STAFF_KEY, JSON.stringify(STAFF)); } catch(e) {}
 }
+function saveNames(){ saveStaff(); }
 function esc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 var editingName = -1;
 function editName(i){ editingName = i; renderTable(); var el = document.getElementById("nameInput"); if (el){ el.focus(); el.select(); } }
@@ -129,6 +137,25 @@ var state = STAFF.map(function(s){
   });
 });
 function segOf(s, half){ return s[half] || (half === "am" ? [11,15] : [17,22]); }
+function addStaff(group){
+  var name = prompt(group + " 인원 이름을 입력하세요");
+  if (!name || !name.trim()) return;
+  var s = group === "주방"
+    ? { group:group, name:name.trim(), start:10, end:22, am:[10,15], pm:[17,22], off:[] }
+    : { group:group, name:name.trim(), start:11, end:22, am:[11,15], pm:[17,22], off:[] };
+  // 그룹 마지막 인원 뒤에 삽입
+  var idx = STAFF.length;
+  for (var i = STAFF.length - 1; i >= 0; i--){ if (STAFF[i].group === group){ idx = i + 1; break; } }
+  STAFF.splice(idx, 0, s);
+  state.splice(idx, 0, DAYS.map(function(){ return [true, true]; }));
+  saveStaff(); render();
+}
+function removeStaff(i){
+  if (!confirm(STAFF[i].name + " 님을 시프트표에서 제거할까요?")) return;
+  STAFF.splice(i, 1); state.splice(i, 1);
+  if (editingName === i) editingName = -1;
+  saveStaff(); render();
+}
 var selDay = (new Date().getDay() + 6) % 7; // 월=0
 
 function fmt(h){ var hh = Math.floor(h), mm = Math.round((h-hh)*60); return mm ? hh + ":" + (mm<10?"0":"") + mm : "" + hh; }
@@ -142,7 +169,12 @@ function renderTable(){
   var lastGroup = "";
   STAFF.forEach(function(s, i){
     if (s.group !== lastGroup){
-      html += "<tr class='group'><td colspan='16'>" + s.group + "</td></tr>";
+      // 건너뛴 그룹(인원 0명)도 추가 버튼과 함께 표시
+      ["주방","홀"].forEach(function(g){
+        if (g !== s.group && (lastGroup === "" ? g === "주방" : g === "홀") && !STAFF.some(function(x){ return x.group === g; }))
+          html += "<tr class='group'><td colspan='16'>" + g + "<button class='add-btn' onclick=\"addStaff('" + g + "')\">+ 인원 추가</button></td></tr>";
+      });
+      html += "<tr class='group'><td colspan='16'>" + s.group + "<button class='add-btn' onclick=\"addStaff('" + s.group + "')\">+ 인원 추가</button></td></tr>";
       lastGroup = s.group;
     }
     var count = state[i].filter(function(x){ return x[0] || x[1]; }).length;
@@ -151,7 +183,8 @@ function renderTable(){
     var nameCell = (editingName === i)
       ? "<input id='nameInput' class='name-input' value='" + esc(s.name) + "' onkeydown='nameKey(event," + i + ")' onblur='commitName(" + i + ", this.value)'>"
       : "<span class='name-edit' title='이름 변경' onclick='editName(" + i + ")'>" + esc(s.name) + "</span> ✎";
-    html += "<tr><td class='name'>" + nameCell + "<span class='time'>" + fmt(s.start) + "–" + fmt(s.end) + "</span></td>";
+    html += "<tr><td class='name'>" + nameCell + "<span class='time'>" + fmt(s.start) + "–" + fmt(s.end) + "</span>" +
+            "<button class='del-btn' title='인원 제거' onclick='removeStaff(" + i + ")'>×</button></td>";
     DAYS.forEach(function(_, d){
       ["am","pm"].forEach(function(half, h){
         var on = state[i][d][h];
@@ -163,6 +196,10 @@ function renderTable(){
     });
     html += "<td style='white-space:nowrap'>" + count + "일 <span style='font-size:10px;color:#a1a1aa'>오" + amCount + "·후" + pmCount + "</span></td></tr>";
   });
+  if (!STAFF.some(function(x){ return x.group === "홀"; }))
+    html += "<tr class='group'><td colspan='16'>홀<button class='add-btn' onclick=\"addStaff('홀')\">+ 인원 추가</button></td></tr>";
+  if (!STAFF.length)
+    html += "<tr class='group'><td colspan='16'>주방<button class='add-btn' onclick=\"addStaff('주방')\">+ 인원 추가</button></td></tr>";
   document.getElementById("shiftTable").innerHTML = html;
 }
 
