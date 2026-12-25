@@ -6,31 +6,31 @@
 <title>석문어 잠실새내점 근무 시프트표</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: #f4f4f5; color: #27272a; padding: 16px; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: #f4f4f5; color: #27272a; padding: 10px; }
   .wrap { max-width: 880px; margin: 0 auto; }
-  h1 { font-size: 20px; margin-bottom: 4px; }
-  .hours { font-size: 13px; color: #52525b; margin-bottom: 14px; }
-  .card { background: #fff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  .card h2 { font-size: 15px; margin-bottom: 10px; }
-  .note { font-size: 12px; color: #71717a; margin-top: 8px; }
+  h1 { font-size: 18px; margin-bottom: 2px; }
+  .hours { font-size: 12px; color: #52525b; margin-bottom: 10px; }
+  .card { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .card h2 { font-size: 14px; margin-bottom: 6px; }
+  .note { font-size: 11px; color: #71717a; margin-top: 6px; }
   .table-scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 13px; }
-  #shiftTable { min-width: 1060px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 12px; line-height: 1.25; }
+  #shiftTable { min-width: 880px; }
   #shiftTable th.name-head, #shiftTable td.name { position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 2px 0 0 #e4e4e7; }
   #shiftTable th.name-head { background: #f4f4f5; z-index: 3; }
   #shiftTable tr.group td { position: sticky; left: 0; }
-  #shiftTable td.cell { font-size: 11px; white-space: nowrap; padding: 7px 2px; }
-  #shiftTable th.half-head { font-size: 11px; font-weight: 500; color: #52525b; background: #fafafa; }
-  th, td { border: 1px solid #e4e4e7; padding: 7px 4px; text-align: center; }
+  #shiftTable td.cell { font-size: 11px; white-space: nowrap; padding: 3px 1px; letter-spacing: -0.2px; }
+  #shiftTable th.half-head { font-size: 11px; font-weight: 500; color: #52525b; background: #fafafa; padding: 2px 1px; }
+  th, td { border: 1px solid #e4e4e7; padding: 3px 2px; text-align: center; }
   th { background: #f4f4f5; font-weight: 600; }
-  td.name { text-align: left; padding-left: 8px; white-space: nowrap; font-weight: 600; }
-  td.name .time { display: block; font-weight: 400; font-size: 11px; color: #71717a; }
+  td.name { text-align: left; padding: 3px 6px 3px 8px; white-space: nowrap; font-weight: 600; font-size: 12px; }
+  td.name .time { display: inline; margin-left: 4px; font-weight: 400; font-size: 10px; color: #a1a1aa; }
   .name-edit { cursor: pointer; border-bottom: 1px dashed #a1a1aa; }
   .name-input { font: inherit; font-weight: 600; width: 110px; padding: 2px 4px; border: 1px solid #a1a1aa; border-radius: 4px; }
-  tr.group td { background: #e4e4e7; font-weight: 700; text-align: left; padding-left: 8px; }
+  tr.group td { background: #e4e4e7; font-weight: 700; text-align: left; padding: 2px 8px; font-size: 11px; }
   td.cell { cursor: pointer; user-select: none; }
   td.cell.on { background: #3f3f46; color: #fff; }
-  td.cell.off { background: #fafafa; color: #a1a1aa; }
+  td.cell.off { background: #fcfcfc; color: #c4c4c8; }
   td.cell.hall-on { background: #d4d4d8; color: #27272a; }
   td.daycell { padding: 3px; }
   .half { display: block; width: 100%; padding: 5px 0; margin: 2px 0; border-radius: 4px; cursor: pointer; user-select: none; font-size: 12px; border: 1px solid #e4e4e7; }
@@ -38,25 +38,25 @@
   .half.hall-on { background: #d4d4d8; color: #27272a; }
   .half.off { background: #fafafa; color: #a1a1aa; }
   th .sub { display:block; font-size:10px; font-weight:400; color:#71717a; }
-  .day-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-  .day-btns button { flex: 1; min-width: 40px; padding: 8px 0; border: 1px solid #d4d4d8; background: #fff; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .day-btns { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .day-btns button { flex: 1; min-width: 40px; padding: 5px 0; border: 1px solid #d4d4d8; background: #fff; border-radius: 8px; font-size: 14px; cursor: pointer; }
   .day-btns button.active { background: #27272a; color: #fff; border-color: #27272a; font-weight: 700; }
   .chart { position: relative; }
   .axis { display: flex; margin-left: 92px; font-size: 10px; color: #71717a; }
   .axis span { flex: 1; text-align: left; }
-  .row { display: flex; align-items: center; margin: 4px 0; }
+  .row { display: flex; align-items: center; margin: 2px 0; }
   .row .label { width: 92px; flex: none; font-size: 12px; padding-right: 6px; text-align: right; white-space: nowrap; overflow: hidden; }
-  .track { position: relative; flex: 1; height: 20px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 4px; overflow: hidden; }
+  .track { position: relative; flex: 1; height: 16px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 4px; overflow: hidden; }
   .zone { position: absolute; top: 0; bottom: 0; }
   .zone.am { background: rgba(0,0,0,0.045); }
   .zone.pm { background: rgba(0,0,0,0.045); }
   .zone.brk { background: repeating-linear-gradient(45deg, #e4e4e7 0 4px, #fafafa 4px 8px); }
-  .bar { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }
+  .bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
   .bar.kitchen { background: #3f3f46; }
   .bar.hall { background: #a1a1aa; }
   .bar .bt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; white-space: nowrap; }
   .bar.hall .bt { color: #27272a; }
-  .overlap { margin-top: 10px; font-size: 12px; }
+  .overlap { margin-top: 8px; font-size: 12px; }
   .overlap table { min-width: 0; }
   .warn { color: #b91c1c; font-weight: 700; }
   .legend { font-size: 12px; color: #52525b; margin-top: 8px; }
@@ -131,7 +131,7 @@ var state = STAFF.map(function(s){
 function segOf(s, half){ return s[half] || (half === "am" ? [11,15] : [17,22]); }
 var selDay = (new Date().getDay() + 6) % 7; // 월=0
 
-function fmt(h){ var hh = Math.floor(h), mm = Math.round((h-hh)*60); return hh + ":" + (mm<10?"0":"") + mm; }
+function fmt(h){ var hh = Math.floor(h), mm = Math.round((h-hh)*60); return mm ? hh + ":" + (mm<10?"0":"") + mm : "" + hh; }
 function pct(h){ return ((h-9)/13*100) + "%"; }
 
 function renderTable(){
@@ -151,17 +151,17 @@ function renderTable(){
     var nameCell = (editingName === i)
       ? "<input id='nameInput' class='name-input' value='" + esc(s.name) + "' onkeydown='nameKey(event," + i + ")' onblur='commitName(" + i + ", this.value)'>"
       : "<span class='name-edit' title='이름 변경' onclick='editName(" + i + ")'>" + esc(s.name) + "</span> ✎";
-    html += "<tr><td class='name'>" + nameCell + "<span class='time'>" + fmt(s.start) + "~" + fmt(s.end) + "</span></td>";
+    html += "<tr><td class='name'>" + nameCell + "<span class='time'>" + fmt(s.start) + "–" + fmt(s.end) + "</span></td>";
     DAYS.forEach(function(_, d){
       ["am","pm"].forEach(function(half, h){
         var on = state[i][d][h];
         var seg = segOf(s, half);
         var cls = "cell " + (on ? (s.group === "홀" ? "hall-on" : "on") : "off");
         html += "<td class='" + cls + "' onclick='toggle(" + i + "," + d + "," + h + ")'>" +
-                (on ? fmt(seg[0]) + "~" + fmt(seg[1]) : "휴무") + "</td>";
+                (on ? fmt(seg[0]) + "–" + fmt(seg[1]) : "휴무") + "</td>";
       });
     });
-    html += "<td>" + count + "일<br><span style='font-size:11px;color:#71717a'>오전 " + amCount + " · 오후 " + pmCount + "</span></td></tr>";
+    html += "<td style='white-space:nowrap'>" + count + "일 <span style='font-size:10px;color:#a1a1aa'>오" + amCount + "·후" + pmCount + "</span></td></tr>";
   });
   document.getElementById("shiftTable").innerHTML = html;
 }
@@ -186,7 +186,7 @@ function renderChart(){
       if (!state[i][selDay][h]) return;
       var seg = segOf(s, half);
       html += "<div class='bar " + (s.group==="주방"?"kitchen":"hall") + "' style='left:" + pct(seg[0]) +
-              ";width:" + ((seg[1]-seg[0])/13*100) + "%'><span class='bt'>" + fmt(seg[0]) + "~" + fmt(seg[1]) + "</span></div>";
+              ";width:" + ((seg[1]-seg[0])/13*100) + "%'><span class='bt'>" + fmt(seg[0]) + "–" + fmt(seg[1]) + "</span></div>";
     });
     html += "</div></div>";
   });
