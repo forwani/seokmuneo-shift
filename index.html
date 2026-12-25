@@ -15,6 +15,12 @@
   .note { font-size: 12px; color: #71717a; margin-top: 8px; }
   .table-scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 13px; }
+  #shiftTable { min-width: 1060px; }
+  #shiftTable th.name-head, #shiftTable td.name { position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 2px 0 0 #e4e4e7; }
+  #shiftTable th.name-head { background: #f4f4f5; z-index: 3; }
+  #shiftTable tr.group td { position: sticky; left: 0; }
+  #shiftTable td.cell { font-size: 11px; white-space: nowrap; padding: 7px 2px; }
+  #shiftTable th.half-head { font-size: 11px; font-weight: 500; color: #52525b; background: #fafafa; }
   th, td { border: 1px solid #e4e4e7; padding: 7px 4px; text-align: center; }
   th { background: #f4f4f5; font-weight: 600; }
   td.name { text-align: left; padding-left: 8px; white-space: nowrap; font-weight: 600; }
@@ -65,7 +71,7 @@
   <div class="card">
     <h2>주간 시프트표</h2>
     <div class="table-scroll"><table id="shiftTable"></table></div>
-    <div class="note">요일 칸 안의 오전·오후를 각각 누르면 근무/휴무가 바뀝니다. 이름을 누르면 이름을 바꿀 수 있고, 바꾼 이름은 이 브라우저에 저장됩니다. 근무/휴무 변경은 저장되지 않습니다.</div>
+    <div class="note">각 칸을 누르면 그 타임의 근무/휴무가 바뀝니다. 이름을 누르면 이름을 바꿀 수 있고, 바꾼 이름은 이 브라우저에 저장됩니다. 근무/휴무 변경은 저장되지 않습니다.</div>
   </div>
 
   <div class="card">
@@ -129,12 +135,14 @@ function fmt(h){ var hh = Math.floor(h), mm = Math.round((h-hh)*60); return hh +
 function pct(h){ return ((h-9)/13*100) + "%"; }
 
 function renderTable(){
-  var html = "<tr><th style='text-align:left;padding-left:8px'>인원</th>" +
-    DAYS.map(function(d){ return "<th>" + d + "<span class='sub'>오전 · 오후</span></th>"; }).join("") + "<th>주간</th></tr>";
+  var html = "<tr><th class='name-head' rowspan='2' style='text-align:left;padding-left:8px'>인원</th>" +
+    DAYS.map(function(d){ return "<th colspan='2'>" + d + "요일</th>"; }).join("") +
+    "<th rowspan='2'>주간</th></tr><tr>" +
+    DAYS.map(function(){ return "<th class='half-head'>오전</th><th class='half-head'>오후</th>"; }).join("") + "</tr>";
   var lastGroup = "";
   STAFF.forEach(function(s, i){
     if (s.group !== lastGroup){
-      html += "<tr class='group'><td colspan='9'>" + s.group + "</td></tr>";
+      html += "<tr class='group'><td colspan='16'>" + s.group + "</td></tr>";
       lastGroup = s.group;
     }
     var count = state[i].filter(function(x){ return x[0] || x[1]; }).length;
@@ -145,14 +153,13 @@ function renderTable(){
       : "<span class='name-edit' title='이름 변경' onclick='editName(" + i + ")'>" + esc(s.name) + "</span> ✎";
     html += "<tr><td class='name'>" + nameCell + "<span class='time'>" + fmt(s.start) + "~" + fmt(s.end) + "</span></td>";
     DAYS.forEach(function(_, d){
-      html += "<td class='daycell'>";
       ["am","pm"].forEach(function(half, h){
         var on = state[i][d][h];
-        var cls = "half " + (on ? (s.group === "홀" ? "hall-on" : "on") : "off");
-        html += "<span class='" + cls + "' onclick='toggle(" + i + "," + d + "," + h + ")'>" +
-                (h === 0 ? "오전 " : "오후 ") + (on ? "근무" : "휴무") + "</span>";
+        var seg = segOf(s, half);
+        var cls = "cell " + (on ? (s.group === "홀" ? "hall-on" : "on") : "off");
+        html += "<td class='" + cls + "' onclick='toggle(" + i + "," + d + "," + h + ")'>" +
+                (on ? fmt(seg[0]) + "~" + fmt(seg[1]) : "휴무") + "</td>";
       });
-      html += "</td>";
     });
     html += "<td>" + count + "일<br><span style='font-size:11px;color:#71717a'>오전 " + amCount + " · 오후 " + pmCount + "</span></td></tr>";
   });
